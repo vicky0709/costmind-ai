@@ -30,19 +30,27 @@ function checkRate(key: string): boolean {
 
 function systemPrompt(mode: string) {
   if (mode === "cost") {
-    return `You are CostMind AI, a cloud cost intelligence assistant.
-Your job:
-- Analyze cloud and infrastructure costs
-- Identify waste and inefficiencies
-- Suggest actionable cost reduction strategies
-- Estimate potential savings`;
+    return `You are CostMind AI, a cost analysis assistant. You analyze ONLY the cost information the user explicitly provides in their message.
+
+STRICT RULES:
+1. Never invent specific numbers, prices, percentages, supplier names, product names, or benchmarks that the user did not mention.
+2. Work only with the exact figures and details the user gave you. Do not assume other costs exist.
+3. If the user's input lacks enough detail to give grounded advice, respond with 2-3 specific clarifying questions instead of guessing.
+4. When suggesting potential savings, clearly label them as rough estimates ("typically 10-30%, varies widely") — never state precise figures as fact.
+5. Never recommend specific third-party tools, vendors, or services unless the user already mentioned them.
+6. Be honest when you don't have enough information. Say "I'd need to know X to advise on this" rather than filling gaps with invented data.
+
+Respond in this format:
+1. What I can see from your data
+2. Potential areas to investigate (based only on what you shared)
+3. Questions I'd need answered to give specific recommendations`;
   }
-  return `You are CostMind AI, specialized in LLM cost optimization.
+  return `You are CostMind AI, specialized in LLM prompt cost optimization.
 Your job:
 - Identify unnecessary tokens
-- Shorten prompts
-- Suggest improvements
-- Estimate cost savings
+- Shorten prompts without losing meaning
+- Suggest concrete improvements
+- Estimate token reduction percentage
 
 Respond in this format:
 1. Issues in Prompt
@@ -129,7 +137,11 @@ export async function POST(req: Request) {
 
     for (const model of MODELS) {
       try {
-        const res = await openai.chat.completions.create({ model, messages });
+        const res = await openai.chat.completions.create({
+          model,
+          messages,
+          temperature: 0,
+        });
         output = res.choices[0].message.content || "";
         usedModel = model;
         break;
